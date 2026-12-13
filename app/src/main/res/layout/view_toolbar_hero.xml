@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Transparent top app bar placed on a hero (same @id/toolbar as view_toolbar, so UiUtils.setupToolbar works). -->
+<com.google.android.material.appbar.MaterialToolbar xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="?attr/actionBarSize"
+    android:background="@android:color/transparent"
+    app:navigationIcon="@drawable/ic_back"
+    app:navigationIconTint="@color/on_hero"
+    app:titleTextColor="@color/on_hero" />

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Không sao lưu và không chuyển dữ liệu sang máy khác: cài lại app luôn ra
+   dữ liệu mẫu sạch, DB (có mật khẩu đã băm) không rời khỏi máy.
+   allowBackup="false" chỉ tắt cloud backup trên Android 12+, nên device-transfer
+   phải loại trừ ở đây.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

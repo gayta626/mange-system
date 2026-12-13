@@ -1,0 +1,235 @@
+package com.example.unilife.activity;
+
+import android.app.DatePickerDialog;
+import android.content.Context;
+import android.database.SQLException;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.annotation.VisibleForTesting;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.os.BundleCompat;
+
+import com.example.unilife.R;
+import com.example.unilife.adapter.ImportSessionAdapter;
+import com.example.unilife.database.DatabaseHelper;
+import com.example.unilife.importer.ParseResult;
+import com.example.unilife.importer.ParsedSession;
+import com.example.unilife.importer.PdfTextExtractor;
+import com.example.unilife.importer.ScheduleImporter;
+import com.example.unilife.importer.SemesterDates;
+import com.example.unilife.importer.TimetableImportException;
+import com.example.unilife.importer.TimetableParser;
+import com.example.unilife.util.DateUtils;
+import com.example.unilife.util.SemesterReminder;
+import com.example.unilife.util.SessionManager;
+import com.example.unilife.util.UiUtils;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Calendar;
+import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+
+/** Xem trước thời khóa biểu đọc từ PDF (Uri trong intent data), chọn buổi rồi thay toàn bộ lịch học. */
+public class ImportPreviewActivity extends AppCompatActivity {
+
+    /** Đọc và phân tích file. Test thay bằng bản giả để không cần PDF thật. */
+    public interface Reader {
+        ParseResult read(Context context, Uri uri) throws TimetableImportException;
+    }
+
+    private static final Reader DEFAULT_READER = (context, uri) -> {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new TimetableImportException(TimetableImportException.Reason.UNREADABLE);
+            }
+            return TimetableParser.parse(PdfTextExtractor.extract(context, in));
+        } catch (IOException | SecurityException e) {
+            throw new TimetableImportException(TimetableImportException.Reason.UNREADABLE, e);
+        }
+    };
+    private static final Executor DEFAULT_EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private static final String STATE_CHECKED = "checked";
+    private static final String STATE_PICKED_END = "picked_end";
+    private static final String STATE_RESULT = "result";
+
+    private static Reader reader = DEFAULT_READER;
+    private static Executor executor = DEFAULT_EXECUTOR;
+
+    private long userId;
+    private ScheduleImporter importer;
+    private ImportSessionAdapter adapter;
+    private EditText edtSemesterEnd;
+    private Button btnSave;
+    private ParseResult result;
+    private long defaultEnd;
+    /** 0 = người dùng chưa chọn, dùng defaultEnd. */
+    private long pickedEnd;
+    /** null = khôi phục mặc định. Executor (dùng cho cả đọc file và ghi DB) chạy ngay (Runnable::run) để test không phải chờ luồng nền. */
+    @VisibleForTesting
+    public static void setReaderForTests(Reader testReader, Executor testExecutor) {
+        reader = testReader == null ? DEFAULT_READER : testReader;
+        executor = testExecutor == null ? DEFAULT_EXECUTOR : testExecutor;
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_import_preview);
+        UiUtils.setupToolbar(this, "Xem trước import");
+        userId = new SessionManager(this).getUserId();
+        importer = new ScheduleImporter(this, DatabaseHelper.getInstance(this));
+        edtSemesterEnd = findViewById(R.id.edtSemesterEnd);
+        btnSave = findViewById(R.id.btnSave);
+
+        adapter = new ImportSessionAdapter(this);
+        ListView list = findViewById(R.id.listSessions);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, position, id) -> {
+            adapter.toggle(position);
+            updateSaveEnabled();
+        });
+        edtSemesterEnd.setOnClickListener(v -> pickDate());
+        btnSave.setOnClickListener(v -> save());
+        if (savedInstanceState != null) {
+            long end = savedInstanceState.getLong(STATE_PICKED_END);
+            if (end > 0) {
+                setSemesterEnd(end);
+            }
+            // Không đọc lại file: sau khi tiến trình bị tắt, quyền đọc URI tạm thời đã mất.
+            ParseResult saved = BundleCompat.getSerializable(savedInstanceState, STATE_RESULT, ParseResult.class);
+            if (saved != null) {
+                show(saved);
+                boolean[] checked = savedInstanceState.getBooleanArray(STATE_CHECKED);
+                if (checked != null) {
+                    adapter.setChecked(checked);
+                    updateSaveEnabled();
+                }
+                return;
+            }
+        }
+
+        Uri uri = getIntent().getData();
+        if (uri == null) {
+            fail(TimetableImportException.Reason.UNREADABLE);
+            return;
+        }
+        Context app = getApplicationContext();
+        executor.execute(() -> {
+            try {
+                ParseResult r = reader.read(app, uri);
+                runOnUiThread(() -> show(r));
+            } catch (TimetableImportException e) {
+                runOnUiThread(() -> fail(e.reason));
+            } catch (RuntimeException e) {
+                // PdfBox có thể ném lỗi runtime với PDF hỏng; không để app bị tắt.
+                runOnUiThread(() -> fail(TimetableImportException.Reason.UNREADABLE));
+            }
+        });
+    }
+
+    /** Giữ kết quả đã đọc, lựa chọn và ngày đã chọn khi xoay màn hình hoặc tiến trình bị tắt. */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (result != null) {
+            outState.putSerializable(STATE_RESULT, result);
+            outState.putBooleanArray(STATE_CHECKED, adapter.getChecked());
+        }
+        outState.putLong(STATE_PICKED_END, pickedEnd);
+    }
+
+    private void show(ParseResult r) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        result = r;
+        findViewById(R.id.progressImport).setVisibility(View.GONE);
+        findViewById(R.id.layoutContent).setVisibility(View.VISIBLE);
+
+        TextView semester = findViewById(R.id.txtSemester);
+        semester.setText(r.semesterLabel);
+        semester.setVisibility(r.semesterLabel == null ? View.GONE : View.VISIBLE);
+
+        defaultEnd = SemesterDates.defaultEnd(r.semesterLabel, System.currentTimeMillis());
+        edtSemesterEnd.setHint("Mặc định: " + DateUtils.formatDate(defaultEnd));
+
+        int existing = importer.countSessions(userId);
+        TextView warning = findViewById(R.id.txtReplaceWarning);
+        warning.setVisibility(existing > 0 ? View.VISIBLE : View.GONE);
+        warning.setText("Toàn bộ " + existing + " buổi học hiện có sẽ bị thay thế.");
+
+        adapter.setData(r, importer.existingCodeKeys(userId));
+        updateSaveEnabled();
+    }
+
+    private void fail(TimetableImportException.Reason reason) {
+        String message;
+        switch (reason) {
+            case NO_TEXT:
+                message = "File PDF không có chữ, có thể là ảnh scan. Hãy tải lại từ cổng thông tin.";
+                break;
+            case NOT_TIMETABLE:
+                message = "File không đúng mẫu thời khóa biểu của cổng thông tin sinh viên.";
+                break;
+            default:
+                message = "Không đọc được file PDF này.";
+                break;
+        }
+        UiUtils.toast(this, message);
+        finish();
+    }
+
+    private void updateSaveEnabled() {
+        btnSave.setEnabled(!adapter.getSelected().isEmpty());
+    }
+
+    private void pickDate() {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(pickedEnd > 0 ? pickedEnd : defaultEnd);
+        new DatePickerDialog(this, (view, year, month, day) -> {
+            Calendar picked = Calendar.getInstance();
+            picked.clear();
+            picked.set(year, month, day);
+            setSemesterEnd(picked.getTimeInMillis());
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    @VisibleForTesting
+    void setSemesterEnd(long millis) {
+        pickedEnd = DateUtils.startOfDay(millis);
+        edtSemesterEnd.setText(DateUtils.formatDate(pickedEnd));
+    }
+
+    /** Ghi DB trên luồng nền; khóa nút Lưu để không bấm hai lần. */
+    private void save() {
+        long end = pickedEnd > 0 ? pickedEnd : defaultEnd;
+        List<ParsedSession> selected = adapter.getSelected();
+        String label = result.semesterLabel;
+        btnSave.setEnabled(false);
+        Context app = getApplicationContext();
+        executor.execute(() -> {
+            try {
+                int n = importer.importSessions(userId, selected, end, label);
+                SemesterReminder.schedule(app, userId);
+                runOnUiThread(() -> {
+                    UiUtils.toast(app, "Đã import " + n + " buổi học");
+                    finish();
+                });
+            } catch (SQLException e) {
+                runOnUiThread(() -> {
+                    UiUtils.toast(app, "Import thất bại, lịch cũ được giữ nguyên.");
+                    updateSaveEnabled();
+                });
+            }
+        });
+    }
+}

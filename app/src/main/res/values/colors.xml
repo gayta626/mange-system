@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UniLife "Tím pop" — LIGHT colour roles, copied from design-system/styles.css.
+     Same names in values/ and values-night/. Pairs are WCAG-checked there. -->
+<resources>
+    <color name="primary">#6A4CF5</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#E4E5FF</color>
+    <color name="on_primary_container">#270472</color>
+    <color name="secondary">#585884</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#E1E2FE</color>
+    <color name="on_secondary_container">#232047</color>
+    <color name="tertiary">#596504</color>
+    <color name="on_tertiary">#FFFFFF</color>
+    <color name="tertiary_container">#D9F25C</color>
+    <color name="on_tertiary_container">#2B3202</color>
+    <color name="error">#BE222A</color>
+    <color name="on_error">#FFFFFF</color>
+    <color name="error_container">#FEE0DD</color>
+    <color name="on_error_container">#62090F</color>
+    <color name="success">#1D7D3E</color>
+    <color name="on_success">#FFFFFF</color>
+    <color name="success_container">#CCF4D3</color>
+    <color name="on_success_container">#013916</color>
+    <color name="warning">#B87501</color>
+    <color name="on_warning">#190C00</color>
+    <color name="warning_container">#FEE3C5</color>
+    <color name="on_warning_container">#482C01</color>
+    <color name="background">#F9FAFE</color>
+    <color name="on_background">#17181E</color>
+    <color name="surface">#F9FAFE</color>
+    <color name="on_surface">#17181E</color>
+    <color name="surface_variant">#E1E2F9</color>
+    <color name="on_surface_variant">#4B4B5D</color>
+    <color name="surface_container_lowest">#FFFFFF</color>
+    <color name="surface_container_low">#F4F4FD</color>
+    <color name="surface_container">#EFEFF8</color>
+    <color name="surface_container_high">#EAEAF3</color>
+    <color name="surface_container_highest">#E3E4ED</color>
+    <color name="outline">#78788C</color>
+    <color name="outline_variant">#CECFE5</color>
+    <color name="inverse_surface">#2D2D34</color>
+    <color name="inverse_on_surface">#F0F1FA</color>
+    <color name="inverse_primary">#B5B5FF</color>
+
+    <!-- Signature lime: identical in both themes (brand moment). -->
+    <color name="signature">#D9F25C</color>
+    <color name="on_signature">#2B3202</color>
+
+    <!-- Hero wash (design-system hero-wash token) and its foreground. -->
+    <color name="hero_start">#6A4CF5</color>
+    <color name="hero_end">#6251C2</color>
+    <color name="on_hero">#FFFFFF</color>
+
+    <!-- Wash (primary-container over surface) and the track on the lime card. -->
+    <color name="wash_top">#EAEBFE</color>
+    <color name="on_signature_track">#242B3202</color>
+
+    <!-- Aliases used by code (UiUtils.priorityColor) and layouts. -->
+    <color name="priority_high">@color/error</color>
+    <color name="priority_medium">@color/warning</color>
+    <color name="priority_low">@color/success</color>
+    <color name="overdue">@color/error</color>
+</resources>

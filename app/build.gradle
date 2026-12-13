@@ -1,0 +1,56 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace 'com.example.unilife'
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId "com.example.unilife"
+        minSdk 27
+        targetSdk 37
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            optimization {
+                enable false
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            // Ảnh xem trước giao diện: ./gradlew :app:testDebugUnitTest --tests "*ScreenshotsTest" -Punilife.screenshots=true
+            all {
+                systemProperty 'unilife.screenshots', providers.gradleProperty('unilife.screenshots').getOrElse('false')
+                // Dump tọa độ chữ của một PDF: ./gradlew :app:testDebugUnitTest --tests "*PdfDumpTool" -Punilife.pdfdump=<file.pdf> -i
+                systemProperty 'unilife.pdfdump', providers.gradleProperty('unilife.pdfdump').getOrElse('')
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation libs.activity.ktx
+    implementation libs.appcompat
+    implementation libs.constraintlayout
+    implementation libs.material
+    implementation libs.pdfbox.android
+    testImplementation libs.junit
+    testImplementation libs.robolectric
+    testImplementation libs.test.core
+    androidTestImplementation libs.espresso.core
+    androidTestImplementation libs.ext.junit
+}

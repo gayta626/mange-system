@@ -1,0 +1,259 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- UniLife "Tím pop" — maps design-system/styles.css tokens onto Material 3.
+         Colours: @color/* (values/ + values-night/). Shapes: pill buttons/chips,
+         12 medium, 16 cards, 28 sheets/dialogs. Plain widgets used by the layouts
+         (Button, EditText, Spinner, CheckBox) get UniLife defaults from here. -->
+    <style name="Base.Theme.UniLife" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Colour roles -->
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorPrimaryInverse">@color/inverse_primary</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorOnSecondary">@color/on_secondary</item>
+        <item name="colorSecondaryContainer">@color/secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_tertiary_container</item>
+        <item name="colorError">@color/error</item>
+        <item name="colorOnError">@color/on_error</item>
+        <item name="colorErrorContainer">@color/error_container</item>
+        <item name="colorOnErrorContainer">@color/on_error_container</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="colorOnBackground">@color/on_background</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
+        <item name="colorSurfaceBright">@color/surface</item>
+        <item name="colorSurfaceDim">@color/surface_container_highest</item>
+        <item name="colorSurfaceInverse">@color/inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/inverse_on_surface</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline_variant</item>
+        <item name="android:windowBackground">@color/background</item>
+        <!-- System bars blend with the app surface / navigation bar (pre-edge-to-edge devices) -->
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/surface_container</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:textColorHint">@color/on_surface_variant</item>
+
+        <!-- Shape scale -->
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.UniLife.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.UniLife.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.UniLife.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.UniLife.ExtraLarge</item>
+
+        <!-- Type: bold display/headline for personality (system Roboto supports Vietnamese) -->
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.UniLife.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.UniLife.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.UniLife.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.UniLife.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.UniLife.TitleLarge</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.UniLife.LabelLarge</item>
+
+        <!-- Widget defaults -->
+        <item name="materialButtonStyle">@style/Widget.UniLife.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.UniLife.Card</item>
+        <item name="chipStyle">@style/Widget.UniLife.Chip</item>
+        <item name="toolbarStyle">@style/Widget.UniLife.Toolbar</item>
+        <item name="bottomNavigationStyle">@style/Widget.UniLife.BottomNavigation</item>
+        <item name="floatingActionButtonStyle">@style/Widget.UniLife.FAB</item>
+        <item name="tabStyle">@style/Widget.UniLife.Tabs</item>
+        <item name="android:editTextStyle">@style/Widget.UniLife.EditText</item>
+        <item name="editTextStyle">@style/Widget.UniLife.EditText</item>
+        <item name="android:spinnerStyle">@style/Widget.UniLife.Spinner</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.UniLife.Dialog</item>
+    </style>
+
+    <style name="Theme.UniLife" parent="Base.Theme.UniLife" />
+
+    <!-- ===== Shapes ===== -->
+    <style name="ShapeAppearance.UniLife.Small" parent="ShapeAppearance.Material3.Corner.Small">
+        <item name="cornerSize">8dp</item>
+    </style>
+    <style name="ShapeAppearance.UniLife.Medium" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="ShapeAppearance.UniLife.Large" parent="ShapeAppearance.Material3.Corner.Large">
+        <item name="cornerSize">16dp</item>
+    </style>
+    <style name="ShapeAppearance.UniLife.ExtraLarge" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">28dp</item>
+    </style>
+    <style name="ShapeAppearance.UniLife.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- ===== Typography ===== -->
+    <style name="TextAppearance.UniLife.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+    <style name="TextAppearance.UniLife.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="TextAppearance.UniLife.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.015</item>
+    </style>
+    <style name="TextAppearance.UniLife.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="TextAppearance.UniLife.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="TextAppearance.UniLife.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Section title above a list/grid (Home, Search) — applied as a TextView style -->
+    <style name="TextAppearance.UniLife.SectionTitle" parent="">
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- Inline empty state inside a scrolling page -->
+    <style name="TextAppearance.UniLife.EmptyInline" parent="">
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:drawableTint">?attr/colorOutline</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- ===== Widgets ===== -->
+    <!-- Common button: pill, 48dp, filled by default -->
+    <style name="Widget.UniLife.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Pill</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniLife.LabelLarge</item>
+    </style>
+    <style name="Widget.UniLife.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Pill</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniLife.LabelLarge</item>
+    </style>
+    <style name="Widget.UniLife.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Pill</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniLife.LabelLarge</item>
+    </style>
+    <style name="Widget.UniLife.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textAppearance">@style/TextAppearance.UniLife.LabelLarge</item>
+    </style>
+    <!-- Signature (lime) button — at most one per screen -->
+    <style name="Widget.UniLife.Button.Signature" parent="Widget.UniLife.Button">
+        <item name="backgroundTint">@color/signature</item>
+        <item name="android:textColor">@color/on_signature</item>
+        <item name="iconTint">@color/on_signature</item>
+    </style>
+
+    <!-- Card: elevated, surface-container-low, radius 16 -->
+    <style name="Widget.UniLife.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardElevation">1dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+    <style name="Widget.UniLife.Card.Filled" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+    <style name="Widget.UniLife.Card.Outlined" parent="Widget.Material3.CardView.Outlined">
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+    <style name="Widget.UniLife.Card.Signature" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/signature</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+    <style name="Widget.UniLife.Card.Hero" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorPrimary</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+
+    <!-- Chip: pill (UniLife shape language) -->
+    <style name="Widget.UniLife.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="shapeAppearance">@style/ShapeAppearance.UniLife.Pill</item>
+    </style>
+
+    <!-- Top app bar -->
+    <style name="Widget.UniLife.Toolbar" parent="Widget.Material3.Toolbar.Surface">
+        <item name="titleTextAppearance">@style/TextAppearance.UniLife.TitleLarge</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- Navigation bar: surface-container, secondary-container pill indicator (M3 default) -->
+    <style name="Widget.UniLife.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <!-- FAB: primary container, radius 16 (M3 default sizes) -->
+    <style name="Widget.UniLife.FAB" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.UniLife.Large</item>
+    </style>
+    <style name="Widget.UniLife.FAB.Signature" parent="Widget.UniLife.FAB">
+        <item name="backgroundTint">@color/signature</item>
+        <item name="tint">@color/on_signature</item>
+    </style>
+
+    <style name="Widget.UniLife.Tabs" parent="Widget.Material3.TabLayout">
+        <item name="tabTextAppearance">@style/TextAppearance.UniLife.LabelLarge</item>
+    </style>
+
+    <!-- Plain EditText → outlined text field look (radius 12, 1dp outline, 2dp primary on focus) -->
+    <style name="Widget.UniLife.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_field</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <style name="Widget.UniLife.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:background">@drawable/bg_spinner</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">40dp</item>
+        <item name="android:popupBackground">@drawable/bg_menu</item>
+    </style>
+
+    <!-- Dialog: surface-container-high, radius 28 -->
+    <style name="ThemeOverlay.UniLife.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.UniLife.ExtraLarge</item>
+        <item name="colorSurface">?attr/colorSurfaceContainerHigh</item>
+    </style>
+</resources>

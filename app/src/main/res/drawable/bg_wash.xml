@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- design-system wash token: primary-container fading into surface over the top of a screen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/colorSurface" />
+        </shape>
+    </item>
+    <item android:height="320dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:centerY="0.3" android:startColor="?attr/colorSurface"
+                android:centerColor="@color/wash_top" android:endColor="@android:color/transparent" />
+        </shape>
+    </item>
+</layer-list>
