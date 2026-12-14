@@ -39,6 +39,19 @@ public final class UiUtils {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
 
+    public static void confirmSchedule(Context context, String conflicts, Runnable save) {
+        if (conflicts.isEmpty()) {
+            save.run();
+            return;
+        }
+        new MaterialAlertDialogBuilder(context)
+                .setTitle("Trùng lịch học")
+                .setMessage(conflicts + "\n\nBạn muốn quay lại điều chỉnh hay vẫn lưu các buổi trùng giờ?")
+                .setNegativeButton("Quay lại", null)
+                .setPositiveButton("Vẫn lưu", (dialog, which) -> save.run())
+                .show();
+    }
+
     public static void confirm(Context context, String title, String message, Runnable onYes) {
         new MaterialAlertDialogBuilder(context)
                 .setTitle(title)

@@ -13,6 +13,7 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.example.unilife.R;
@@ -312,5 +313,87 @@ public class ImportPreviewActivityTest {
         assertFalse(a.isFinishing());
         assertEquals(2, ((ListView) a.findViewById(R.id.listSessions)).getAdapter().getCount());
         assertFalse(((CheckBox) row(a, 1).findViewById(R.id.chkSelect)).isChecked());
+    }
+
+    @Test public void changingSelectionWhileSavePending() {
+        twoSessions();
+        ImportPreviewActivity a = launch();
+        List<Runnable> queue = new ArrayList<>();
+        ImportPreviewActivity.setReaderForTests(null, queue::add);
+        View save = a.findViewById(R.id.btnSave);
+        assertTrue(save.isEnabled());
+        save.performClick();
+        assertEquals(1,queue.size());
+        assertFalse(save.isEnabled());
+        clickRow(a,0);
+        if(save.isEnabled()) save.performClick();
+        assertEquals("Only one import should be queued",1,queue.size());
+    }
+
+    @Test public void rotatingWhileSavingKeepsSingleImport() {
+        twoSessions();
+        ActivityController<ImportPreviewActivity> c = controller();
+        List<Runnable> queue = new ArrayList<>();
+        ImportPreviewActivity.setReaderForTests(null, queue::add);
+        c.get().findViewById(R.id.btnSave).performClick();
+        ImportPreviewActivity next = c.recreate().get();
+        View save = next.findViewById(R.id.btnSave);
+        assertFalse(save.isEnabled());
+        save.performClick();
+        assertEquals(1, queue.size());
+        queue.remove(0).run();
+        assertTrue(next.isFinishing());
+    }
+
+    @Test public void failedImportUnlocksSelectionAndRetry() {
+        twoSessions();
+        result.sessions.get(1).endMinute = result.sessions.get(1).startMinute;
+        ImportPreviewActivity a = launch();
+        View save = a.findViewById(R.id.btnSave);
+        save.performClick();
+        assertFalse(a.isFinishing());
+        assertTrue(save.isEnabled());
+        clickRow(a, 1);
+        save.performClick();
+        assertTrue(a.isFinishing());
+        assertEquals(1, new ScheduleImporter(context, ActivityTestSupport.db(context)).countSessions(userId));
+    }
+
+    @Test public void conflictingPdf_cancelPreservesOldSchedule_uncheckAndSave() {
+        addOldSessions(1);
+        result.sessions.add(session(1, 420, "A1", "Java"));
+        result.sessions.add(session(1, 540, "B1", "Android"));
+        ImportPreviewActivity a = launch();
+        a.findViewById(R.id.btnSave).performClick();
+        assertFalse(a.isFinishing());
+        ActivityTestSupport.clickDialogButton(AlertDialog.BUTTON_NEGATIVE);
+        ScheduleDao dao = new ScheduleDao(ActivityTestSupport.db(context));
+        assertEquals("OLD1", dao.getAll(userId, 0).get(0).subjectCode);
+        clickRow(a, 1);
+        a.findViewById(R.id.btnSave).performClick();
+        assertTrue(a.isFinishing());
+        assertEquals(1, dao.getAll(userId, 0).size());
+        assertEquals("A1", dao.getAll(userId, 0).get(0).subjectCode);
+    }
+
+    @Test public void conflictingPdf_confirmKeepsBothSessions() {
+        result.sessions.add(session(1, 420, "A1", "Java"));
+        result.sessions.add(session(1, 420, "B1", "Android"));
+        ImportPreviewActivity a = launch();
+        a.findViewById(R.id.btnSave).performClick();
+        assertFalse(a.isFinishing());
+        ActivityTestSupport.clickDialogButton(AlertDialog.BUTTON_POSITIVE);
+        assertTrue(a.isFinishing());
+        assertEquals(2, new ScheduleDao(ActivityTestSupport.db(context)).getAll(userId, 0).size());
+    }
+
+    @Test public void pdfAdjacentAndDifferentDays_noWarning() {
+        result.sessions.add(session(1, 420, "A1", "Java"));
+        result.sessions.add(session(1, 635, "B1", "Android"));
+        result.sessions.add(session(2, 420, "C1", "Web"));
+        ImportPreviewActivity a = launch();
+        a.findViewById(R.id.btnSave).performClick();
+        assertTrue(a.isFinishing());
+        assertEquals(3, new ScheduleDao(ActivityTestSupport.db(context)).getAll(userId, 0).size());
     }
 }

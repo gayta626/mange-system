@@ -12,6 +12,9 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.VisibleForTesting;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.os.BundleCompat;
 
@@ -27,6 +30,7 @@ import com.example.unilife.importer.TimetableImportException;
 import com.example.unilife.importer.TimetableParser;
 import com.example.unilife.util.DateUtils;
 import com.example.unilife.util.SemesterReminder;
+import com.example.unilife.util.ScheduleConflicts;
 import com.example.unilife.util.SessionManager;
 import com.example.unilife.util.UiUtils;
 
@@ -64,6 +68,13 @@ public class ImportPreviewActivity extends AppCompatActivity {
     private static Reader reader = DEFAULT_READER;
     private static Executor executor = DEFAULT_EXECUTOR;
 
+    // Giữ trạng thái ghi qua lần tạo lại Activity, không giữ tham chiếu đến màn hình.
+    public static class SaveState extends ViewModel {
+        boolean saving;
+        final MutableLiveData<Integer> resultCount = new MutableLiveData<>();
+    }
+
+    private SaveState saveState;
     private long userId;
     private ScheduleImporter importer;
     private ImportSessionAdapter adapter;
@@ -90,15 +101,29 @@ public class ImportPreviewActivity extends AppCompatActivity {
         edtSemesterEnd = findViewById(R.id.edtSemesterEnd);
         btnSave = findViewById(R.id.btnSave);
 
+        saveState = new ViewModelProvider(this).get(SaveState.class);
         adapter = new ImportSessionAdapter(this);
         ListView list = findViewById(R.id.listSessions);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, position, id) -> {
+            if (saveState.saving) return;
             adapter.toggle(position);
             updateSaveEnabled();
         });
         edtSemesterEnd.setOnClickListener(v -> pickDate());
         btnSave.setOnClickListener(v -> save());
+        saveState.resultCount.observe(this, count -> {
+            if (count == null) return;
+            if (count >= 0) {
+                UiUtils.toast(this, "Đã import " + count + " buổi học");
+                finish();
+            } else {
+                saveState.resultCount.setValue(null);
+                saveState.saving = false;
+                updateSaveEnabled();
+                UiUtils.toast(this, "Import thất bại, lịch cũ được giữ nguyên.");
+            }
+        });
         if (savedInstanceState != null) {
             long end = savedInstanceState.getLong(STATE_PICKED_END);
             if (end > 0) {
@@ -189,7 +214,9 @@ public class ImportPreviewActivity extends AppCompatActivity {
     }
 
     private void updateSaveEnabled() {
-        btnSave.setEnabled(!adapter.getSelected().isEmpty());
+        findViewById(R.id.listSessions).setEnabled(!saveState.saving);
+        edtSemesterEnd.setEnabled(!saveState.saving);
+        btnSave.setEnabled(!saveState.saving && !adapter.getSelected().isEmpty());
     }
 
     private void pickDate() {
@@ -211,24 +238,27 @@ public class ImportPreviewActivity extends AppCompatActivity {
 
     /** Ghi DB trên luồng nền; khóa nút Lưu để không bấm hai lần. */
     private void save() {
+        if (saveState.saving || result == null) return;
         long end = pickedEnd > 0 ? pickedEnd : defaultEnd;
         List<ParsedSession> selected = adapter.getSelected();
         String label = result.semesterLabel;
-        btnSave.setEnabled(false);
+        if (selected.isEmpty()) return;
+        UiUtils.confirmSchedule(this, ScheduleConflicts.selected(selected),
+                () -> persist(selected, end, label));
+    }
+
+    private void persist(List<ParsedSession> selected, long end, String label) {
+        if (saveState.saving || isFinishing() || isDestroyed()) return;
+        saveState.saving = true;
+        updateSaveEnabled();
         Context app = getApplicationContext();
         executor.execute(() -> {
             try {
                 int n = importer.importSessions(userId, selected, end, label);
                 SemesterReminder.schedule(app, userId);
-                runOnUiThread(() -> {
-                    UiUtils.toast(app, "Đã import " + n + " buổi học");
-                    finish();
-                });
+                runOnUiThread(() -> saveState.resultCount.setValue(n));
             } catch (SQLException e) {
-                runOnUiThread(() -> {
-                    UiUtils.toast(app, "Import thất bại, lịch cũ được giữ nguyên.");
-                    updateSaveEnabled();
-                });
+                runOnUiThread(() -> saveState.resultCount.setValue(-1));
             }
         });
     }

@@ -19,6 +19,7 @@ import com.example.unilife.model.Schedule;
 import com.example.unilife.model.Subject;
 import com.example.unilife.util.DateUtils;
 import com.example.unilife.util.Extras;
+import com.example.unilife.util.ScheduleConflicts;
 import com.example.unilife.util.SessionManager;
 import com.example.unilife.util.UiUtils;
 import com.example.unilife.util.Validators;
@@ -34,6 +35,7 @@ public class ScheduleFormActivity extends AppCompatActivity {
     private EditText edtRoom;
     private List<Subject> subjects;
     private ScheduleDao scheduleDao;
+    private long userId;
     /** null = đang thêm mới. */
     private Schedule editing;
     private int startMinute = 7 * 60;
@@ -43,7 +45,8 @@ public class ScheduleFormActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         DatabaseHelper db = DatabaseHelper.getInstance(this);
-        subjects = new SubjectDao(db).getAll(new SessionManager(this).getUserId());
+        userId = new SessionManager(this).getUserId();
+        subjects = new SubjectDao(db).getAll(userId);
         if (subjects.isEmpty()) {
             UiUtils.toast(this, "Hãy thêm môn học trước");
             finish();
@@ -126,12 +129,21 @@ public class ScheduleFormActivity extends AppCompatActivity {
             UiUtils.toast(this, "Giờ kết thúc phải sau giờ bắt đầu");
             return;
         }
-        Schedule s = editing != null ? editing : new Schedule();
-        s.subjectId = ((Subject) spnSubject.getSelectedItem()).id;
+        Schedule s = new Schedule();
+        if (editing != null) s.id = editing.id;
+        Subject subject = (Subject) spnSubject.getSelectedItem();
+        s.subjectId = subject.id;
+        s.subjectName = subject.name;
         s.dayOfWeek = spnDay.getSelectedItemPosition() + 1;
         s.startMinute = startMinute;
         s.endMinute = endMinute;
         s.room = UiUtils.text(edtRoom);
+        String conflicts = ScheduleConflicts.manual(s, scheduleDao.getByDay(userId, s.dayOfWeek, 0));
+        UiUtils.confirmSchedule(this, conflicts, () -> persist(s));
+    }
+
+    private void persist(Schedule s) {
+        if (isFinishing() || isDestroyed()) return;
         boolean saved = editing != null ? scheduleDao.update(s) : scheduleDao.insert(s) != -1;
         if (!saved) {
             UiUtils.toast(this, "Không lưu được lịch học");
