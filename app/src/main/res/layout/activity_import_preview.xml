@@ -73,6 +73,29 @@
                     android:importantForAutofill="no"
                     android:inputType="none" />
 
+                <RadioGroup
+                    android:id="@+id/importMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <RadioButton
+                        android:id="@+id/mergeSchedule"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:checked="true"
+                        android:text="Gộp lịch" />
+
+                    <RadioButton
+                        android:id="@+id/replaceSchedule"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Thay toàn bộ" />
+                </RadioGroup>
+
                 <TextView
                     android:id="@+id/txtReplaceWarning"
                     android:layout_width="match_parent"

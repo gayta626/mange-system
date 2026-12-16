@@ -12,6 +12,7 @@ import com.example.unilife.model.Schedule;
 import com.example.unilife.model.Subject;
 import com.example.unilife.util.SettingsManager;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Ghi kết quả import: thay toàn bộ lịch học của người dùng trong một transaction. */
+/** Ghi kết quả import: gộp hoặc thay lịch học của người dùng trong một transaction. */
 public class ScheduleImporter {
 
     private final DatabaseHelper helper;
@@ -53,16 +54,50 @@ public class ScheduleImporter {
         return scheduleDao.getAll(userId, 0).size();
     }
 
+    public List<Schedule> current(long userId) {
+        return scheduleDao.getAll(userId, 0);
+    }
+
+    private static String key(String code, int day, int start, int end) {
+        return normalizeCode(code) + ":" + day + ":" + start + ":" + end;
+    }
+
+    // Giữ phòng và thông tin đã chỉnh tay nếu cùng mã môn, thứ và khung giờ.
+    public static List<ParsedSession> additions(List<ParsedSession> selected, List<Schedule> current) {
+        Set<String> seen = new HashSet<>();
+        for (Schedule s : current) {
+            seen.add(key(s.subjectCode, s.dayOfWeek, s.startMinute, s.endMinute));
+        }
+        List<ParsedSession> added = new ArrayList<>();
+        for (ParsedSession p : selected) {
+            if (seen.add(key(p.code, p.dayOfWeek, p.startMinute, p.endMinute))) added.add(p);
+        }
+        return added;
+    }
+
     /**
      * Xóa mọi buổi học của userId rồi thêm các buổi đã chọn. Môn trùng mã chuẩn hóa thì dùng lại,
      * chưa có thì tạo với mã gốc. Lỗi thì rollback và ném SQLException.
      */
     public int importSessions(long userId, List<ParsedSession> selected, long semesterEnd, String label) {
+        return importSessions(userId, selected, semesterEnd, label, false);
+    }
+
+    public int importSessions(long userId, List<ParsedSession> selected, long semesterEnd,
+                              String label, boolean merge) {
         SQLiteDatabase db = helper.getWritableDatabase();
         db.beginTransaction();
         try {
-            db.delete(DatabaseHelper.T_SCHEDULE,
-                    "subject_id IN (SELECT id FROM subject WHERE user_id = ?)", SqlUtils.args(userId));
+            if (merge) {
+                selected = additions(selected, current(userId));
+                if (selected.isEmpty()) {
+                    db.setTransactionSuccessful();
+                    return 0;
+                }
+            } else {
+                db.delete(DatabaseHelper.T_SCHEDULE,
+                        "subject_id IN (SELECT id FROM subject WHERE user_id = ?)", SqlUtils.args(userId));
+            }
             Map<String, Long> subjects = subjectIdsByKey(userId);
             for (ParsedSession p : selected) {
                 String key = normalizeCode(p.code);

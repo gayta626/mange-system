@@ -34,7 +34,23 @@ public final class ScheduleConflicts {
         return conflicts.toString();
     }
 
-    /** PDF thay toàn bộ lịch nên chỉ xét từng cặp trong lựa chọn mới. */
+    public static String merged(List<ParsedSession> added, List<Schedule> current) {
+        StringBuilder conflicts = new StringBuilder(selected(added));
+        for (ParsedSession p : added) {
+            Schedule candidate = new Schedule();
+            candidate.subjectName = p.name;
+            candidate.dayOfWeek = p.dayOfWeek;
+            candidate.startMinute = p.startMinute;
+            candidate.endMinute = p.endMinute;
+            String existing = manual(candidate, current);
+            if (!existing.isEmpty()) {
+                if (conflicts.length() > 0) conflicts.append("\n\n");
+                conflicts.append(existing);
+            }
+        }
+        return conflicts.toString();
+    }
+
     public static String selected(List<ParsedSession> sessions) {
         StringBuilder conflicts = new StringBuilder();
         for (int i = 0; i < sessions.size(); i++) {

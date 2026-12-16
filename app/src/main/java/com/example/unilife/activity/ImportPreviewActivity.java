@@ -7,6 +7,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.RadioGroup;
+
+import com.example.unilife.model.Schedule;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -41,7 +44,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
-/** Xem trước thời khóa biểu đọc từ PDF (Uri trong intent data), chọn buổi rồi thay toàn bộ lịch học. */
+/** Xem trước thời khóa biểu đọc từ PDF (Uri trong intent data), chọn buổi rồi gộp hoặc thay lịch học. */
 public class ImportPreviewActivity extends AppCompatActivity {
 
     /** Đọc và phân tích file. Test thay bằng bản giả để không cần PDF thật. */
@@ -115,7 +118,7 @@ public class ImportPreviewActivity extends AppCompatActivity {
         saveState.resultCount.observe(this, count -> {
             if (count == null) return;
             if (count >= 0) {
-                UiUtils.toast(this, "Đã import " + count + " buổi học");
+                UiUtils.toast(this, count == 0 ? "Các buổi đã có trong lịch." : "Đã import " + count + " buổi học");
                 finish();
             } else {
                 saveState.resultCount.setValue(null);
@@ -190,7 +193,13 @@ public class ImportPreviewActivity extends AppCompatActivity {
         int existing = importer.countSessions(userId);
         TextView warning = findViewById(R.id.txtReplaceWarning);
         warning.setVisibility(existing > 0 ? View.VISIBLE : View.GONE);
-        warning.setText("Toàn bộ " + existing + " buổi học hiện có sẽ bị thay thế.");
+        RadioGroup mode = findViewById(R.id.importMode);
+        mode.setVisibility(existing > 0 ? View.VISIBLE : View.GONE);
+        mode.setOnCheckedChangeListener((group, id) -> warning.setText(id == R.id.replaceSchedule
+                ? "Toàn bộ " + existing + " buổi học hiện có sẽ bị thay thế."
+                : "Giữ " + existing + " buổi hiện có. Bỏ qua buổi cùng mã môn, thứ và giờ."));
+        mode.check(R.id.mergeSchedule);
+        warning.setText("Giữ " + existing + " buổi hiện có. Bỏ qua buổi cùng mã môn, thứ và giờ.");
 
         adapter.setData(r, importer.existingCodeKeys(userId));
         updateSaveEnabled();
@@ -215,6 +224,8 @@ public class ImportPreviewActivity extends AppCompatActivity {
 
     private void updateSaveEnabled() {
         findViewById(R.id.listSessions).setEnabled(!saveState.saving);
+        findViewById(R.id.mergeSchedule).setEnabled(!saveState.saving);
+        findViewById(R.id.replaceSchedule).setEnabled(!saveState.saving);
         edtSemesterEnd.setEnabled(!saveState.saving);
         btnSave.setEnabled(!saveState.saving && !adapter.getSelected().isEmpty());
     }
@@ -243,18 +254,31 @@ public class ImportPreviewActivity extends AppCompatActivity {
         List<ParsedSession> selected = adapter.getSelected();
         String label = result.semesterLabel;
         if (selected.isEmpty()) return;
-        UiUtils.confirmSchedule(this, ScheduleConflicts.selected(selected),
-                () -> persist(selected, end, label));
+        RadioGroup mode = findViewById(R.id.importMode);
+        boolean merge = mode.getCheckedRadioButtonId() != R.id.replaceSchedule;
+        String conflicts;
+        if (merge) {
+            List<Schedule> current = importer.current(userId);
+            List<ParsedSession> added = ScheduleImporter.additions(selected, current);
+            if (added.isEmpty()) {
+                UiUtils.toast(this, "Các buổi đã có trong lịch.");
+                return;
+            }
+            conflicts = ScheduleConflicts.merged(added, current);
+        } else {
+            conflicts = ScheduleConflicts.selected(selected);
+        }
+        UiUtils.confirmSchedule(this, conflicts, () -> persist(selected, end, label, merge));
     }
 
-    private void persist(List<ParsedSession> selected, long end, String label) {
+    private void persist(List<ParsedSession> selected, long end, String label, boolean merge) {
         if (saveState.saving || isFinishing() || isDestroyed()) return;
         saveState.saving = true;
         updateSaveEnabled();
         Context app = getApplicationContext();
         executor.execute(() -> {
             try {
-                int n = importer.importSessions(userId, selected, end, label);
+                int n = importer.importSessions(userId, selected, end, label, merge);
                 SemesterReminder.schedule(app, userId);
                 runOnUiThread(() -> saveState.resultCount.setValue(n));
             } catch (SQLException e) {

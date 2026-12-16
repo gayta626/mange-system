@@ -183,6 +183,8 @@ public class ImportPreviewActivityTest {
         ImportPreviewActivity a = launch();
         TextView warning = a.findViewById(R.id.txtReplaceWarning);
         assertEquals(View.VISIBLE, warning.getVisibility());
+        assertTrue(warning.getText().toString().contains("Giữ 3"));
+        a.findViewById(R.id.replaceSchedule).performClick();
         assertEquals("Toàn bộ 3 buổi học hiện có sẽ bị thay thế.", warning.getText().toString());
     }
 
@@ -202,6 +204,7 @@ public class ImportPreviewActivityTest {
         addOldSessions(2);
         twoSessions();
         ImportPreviewActivity a = launch();
+        a.findViewById(R.id.replaceSchedule).performClick();
         clickRow(a, 1);
         a.findViewById(R.id.btnSave).performClick();
 
@@ -364,6 +367,7 @@ public class ImportPreviewActivityTest {
         result.sessions.add(session(1, 420, "A1", "Java"));
         result.sessions.add(session(1, 540, "B1", "Android"));
         ImportPreviewActivity a = launch();
+        a.findViewById(R.id.replaceSchedule).performClick();
         a.findViewById(R.id.btnSave).performClick();
         assertFalse(a.isFinishing());
         ActivityTestSupport.clickDialogButton(AlertDialog.BUTTON_NEGATIVE);
@@ -374,6 +378,43 @@ public class ImportPreviewActivityTest {
         assertTrue(a.isFinishing());
         assertEquals(1, dao.getAll(userId, 0).size());
         assertEquals("A1", dao.getAll(userId, 0).get(0).subjectCode);
+    }
+
+    @Test public void mergeWarnsAgainstOldAndCanCancelThenKeepBoth() {
+        addOldSessions(1);
+        result.sessions.add(session(1, 540, "NEW", "Java"));
+        ImportPreviewActivity a = launch();
+        ScheduleDao dao = new ScheduleDao(ActivityTestSupport.db(context));
+        a.findViewById(R.id.btnSave).performClick();
+        ActivityTestSupport.clickDialogButton(AlertDialog.BUTTON_NEGATIVE);
+        assertEquals(1, dao.getAll(userId, 0).size());
+        a.findViewById(R.id.btnSave).performClick();
+        ActivityTestSupport.clickDialogButton(AlertDialog.BUTTON_POSITIVE);
+        assertEquals(2, dao.getAll(userId, 0).size());
+        assertEquals("OLD1", dao.getAll(userId, 0).get(0).subjectCode);
+    }
+
+    @Test public void mergeSkipsDuplicatesAndKeepsAdjacentSessions() {
+        addOldSessions(1);
+        ParsedSession duplicate = session(1, 420, "old1_CLC", "Cũ");
+        duplicate.endMinute = 600;
+        result.sessions.add(duplicate);
+        result.sessions.add(session(1, 600, "NEW", "Java"));
+        result.sessions.add(session(1, 600, "NEW", "Java"));
+        ImportPreviewActivity a = launch();
+        a.findViewById(R.id.btnSave).performClick();
+        assertTrue(a.isFinishing());
+        assertEquals(2, new ScheduleDao(ActivityTestSupport.db(context)).getAll(userId, 0).size());
+        assertEquals("Đã import 1 buổi học", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void mergeRepeatedPdfDoesNotDuplicate() {
+        twoSessions();
+        launch().findViewById(R.id.btnSave).performClick();
+        ImportPreviewActivity again = launch();
+        again.findViewById(R.id.btnSave).performClick();
+        assertEquals("Các buổi đã có trong lịch.", ShadowToast.getTextOfLatestToast());
+        assertEquals(2, new ScheduleDao(ActivityTestSupport.db(context)).getAll(userId, 0).size());
     }
 
     @Test public void conflictingPdf_confirmKeepsBothSessions() {
